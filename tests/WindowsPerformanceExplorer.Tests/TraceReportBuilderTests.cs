@@ -1,4 +1,5 @@
 using WindowsPerformanceExplorer;
+using Xunit;
 
 namespace WindowsPerformanceExplorer.Tests;
 
