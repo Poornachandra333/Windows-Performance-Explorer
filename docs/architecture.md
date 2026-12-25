@@ -2,24 +2,29 @@
 
 ## Scope
 
-Windows Performance Explorer (WPE) is an ETL trace consumer. It reads a trace that has already been recorded and produces aggregate counts. It deliberately separates trace acquisition from trace analysis.
+Windows Performance Explorer (WPE) is a read-only ETL trace consumer. It analyzes a trace that has already been recorded and produces aggregate event counts. Trace acquisition and trace analysis are intentionally separate.
 
 ## Data flow
 
-1. The CLI validates the input path and optional JSON destination.
-2. `ETWTraceEventSource` opens the ETL file.
-3. Kernel, CLR, and dynamic event callbacks are connected to one event aggregator.
-4. Each callback increments provider, event-name, and process counters.
-5. The aggregator builds an immutable report model.
-6. The CLI prints the largest groups and can serialize the report as JSON.
+1. The CLI validates the ETL input path and optional JSON destination.
+2. `ETWTraceEventSource` opens the supplied ETL file.
+3. A single `AllEvents` callback receives decoded events, avoiding duplicate subscriptions across parser collections.
+4. `EventAggregator` maps trace metadata to provider, event-name, and process dimensions.
+5. `TraceReportBuilder` updates case-insensitive counters and produces deterministic, count-sorted dictionaries.
+6. The CLI prints the ten largest groups in each dimension and optionally serializes the report as JSON.
 
 ## Why ETW and TraceEvent?
 
-ETW is a Windows tracing facility. Providers emit events, controllers configure tracing sessions, and consumers process the events. TraceEvent provides .NET APIs for consuming ETW events and is also used by PerfView.
+Event Tracing for Windows (ETW) is a Windows tracing facility. Providers emit events, controllers configure tracing sessions, and consumers process the resulting trace. TraceEvent provides .NET APIs for consuming ETW data and is used by PerfView.
 
 ## Design considerations
 
-- **Streaming:** events are aggregated as they are processed; the application does not retain every event object.
-- **Bounded output:** the console displays only the ten largest groups in each category.
-- **Separation of concerns:** command-line validation, trace consumption, aggregation, and presentation are separate responsibilities.
-- **Limitations:** counts alone do not identify a performance bottleneck. CPU sampling, stack analysis, disk and I/O analysis, time-window filtering, and trace-loss diagnostics are future enhancements.
+- **Streaming aggregation:** the application counts events as they arrive rather than retaining every event object.
+- **Single subscription:** one event callback avoids accidental double-counting from overlapping event collections.
+- **Deterministic output:** aggregate keys are case-insensitive and sorted by count, then name.
+- **Separation of concerns:** CLI validation, trace consumption, aggregation, and presentation are distinct responsibilities.
+- **No unsupported claims:** event counts alone do not establish a performance bottleneck.
+
+## Current limitations
+
+The current report does not calculate CPU utilization, sampled stack costs, disk or network latency, memory working sets, power consumption, or trace-loss rates. Those require additional ETW providers, event interpretation, and validation against WPA/PerfView. See [testing.md](testing.md) for the current automated and manual validation approach.
