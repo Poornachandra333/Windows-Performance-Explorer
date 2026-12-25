@@ -34,7 +34,7 @@ public sealed class TraceReportBuilderTests
         var report = builder.Build("trace.etl");
 
         Assert.Equal(3, report.TotalEvents);
-        Assert.Equal(3, report.Providers["Kernel"]);
+        Assert.Equal(2, report.Providers["Kernel"]);
         Assert.Equal(1, report.Providers["Unknown provider"]);
         Assert.Equal(1, report.EventTypes["Unknown event"]);
         Assert.Equal(1, report.Processes["Unknown process"]);
