@@ -53,4 +53,26 @@ public sealed class TraceReportBuilderTests
         Assert.Equal(new[] { "A", "B" }, report.Providers.Keys);
         Assert.Equal(new long[] { 2, 1 }, report.Providers.Values);
     }
+
+    [Fact]
+    public void TryParseArguments_AcceptsTraceAndJsonOutput()
+    {
+        var ok = Program.TryParseArguments(
+            new[] { "capture.etl", "--json", "report.json" },
+            out var trace, out var json, out var error);
+
+        Assert.True(ok);
+        Assert.Equal("capture.etl", trace);
+        Assert.Equal("report.json", json);
+        Assert.Empty(error);
+    }
+
+    [Fact]
+    public void TryParseArguments_RejectsUnknownAndIncompleteOptions()
+    {
+        Assert.False(Program.TryParseArguments(
+            new[] { "capture.etl", "--verbose" }, out _, out _, out _));
+        Assert.False(Program.TryParseArguments(
+            new[] { "capture.etl", "--json" }, out _, out _, out _));
+    }
 }
